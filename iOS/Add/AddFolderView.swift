@@ -36,10 +36,21 @@ struct AddFolderView: View {
 				Section {
 					TextField(NSLocalizedString("Name", comment: "Name field placeholder"), text: $name)
 						.textInputAutocapitalization(.words)
+						.submitLabel(.done)
 						.focused($isNameFieldFocused)
 						.onSubmit {
-							isNameFieldFocused = false
+							if canAdd && !isAdding {
+								Task {
+									await addFolder()
+								}
+							} else {
+								isNameFieldFocused = false
+							}
 						}
+				} footer: {
+					if trimmedName.isEmpty {
+						Text(NSLocalizedString("Enter a name for the new folder.", comment: "Add Folder name footer"))
+					}
 				}
 				Section {
 					if accounts.count > 1 {

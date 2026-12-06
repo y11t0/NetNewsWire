@@ -535,6 +535,9 @@
     "Enable Notifications in Settings" : {
       "comment" : "Enable Notifications in Settings"
     },
+    "Enter a name for the new folder." : {
+      "comment" : "Add Folder name footer"
+    },
     "Error" : {
       "comment" : "Error"
     },
