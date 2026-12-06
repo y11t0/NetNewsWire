@@ -38,6 +38,41 @@ struct HTTPLinkPagingInfoTests {
 		#expect(info.lastPage == nil)
 	}
 
+	@Test func parsesWithoutSpaceAfterSemicolon() throws {
+		let value = "<https://api.feedbin.com/v2/entries.json?page=2>;rel=\"next\",<https://api.feedbin.com/v2/entries.json?page=5>;rel=\"last\""
+		let info = try makeInfo(linkHeader: value)
+		#expect(info.nextPage == "https://api.feedbin.com/v2/entries.json?page=2")
+		#expect(info.lastPage == "https://api.feedbin.com/v2/entries.json?page=5")
+	}
+
+	@Test func parsesCommaInsideURL() throws {
+		let value = "<https://api.feedbin.com/v2/entries.json?ids=1,2,3&page=2>; rel=\"next\", <https://api.feedbin.com/v2/entries.json?ids=1,2,3&page=5>; rel=\"last\""
+		let info = try makeInfo(linkHeader: value)
+		#expect(info.nextPage == "https://api.feedbin.com/v2/entries.json?ids=1,2,3&page=2")
+		#expect(info.lastPage == "https://api.feedbin.com/v2/entries.json?ids=1,2,3&page=5")
+	}
+
+	@Test func parsesUnquotedAndUppercaseRel() throws {
+		let value = "<https://api.feedbin.com/v2/entries.json?page=2>; REL=next, <https://api.feedbin.com/v2/entries.json?page=5>; Rel=\"LAST\""
+		let info = try makeInfo(linkHeader: value)
+		#expect(info.nextPage == "https://api.feedbin.com/v2/entries.json?page=2")
+		#expect(info.lastPage == "https://api.feedbin.com/v2/entries.json?page=5")
+	}
+
+	@Test func parsesExtraParameters() throws {
+		let value = "<https://api.feedbin.com/v2/entries.json?page=2>; title=\"Page 2; of 5, more\"; rel=\"next\"; type=\"application/json\", <https://api.feedbin.com/v2/entries.json?page=5>; rel = \"last\"; hreflang=en"
+		let info = try makeInfo(linkHeader: value)
+		#expect(info.nextPage == "https://api.feedbin.com/v2/entries.json?page=2")
+		#expect(info.lastPage == "https://api.feedbin.com/v2/entries.json?page=5")
+	}
+
+	@Test func parsesMultipleRelValues() throws {
+		let value = "<https://api.feedbin.com/v2/entries.json?page=5>; rel=\"next last\""
+		let info = try makeInfo(linkHeader: value)
+		#expect(info.nextPage == "https://api.feedbin.com/v2/entries.json?page=5")
+		#expect(info.lastPage == "https://api.feedbin.com/v2/entries.json?page=5")
+	}
+
 	private func makeInfo(linkHeader: String?) throws -> HTTPLinkPagingInfo {
 		let url = try #require(URL(string: "https://api.feedbin.com/v2/entries.json"))
 		var headerFields: [String: String] = [:]
