@@ -18,6 +18,41 @@ struct HTTPLinkPagingInfoTests {
 		#expect(info.lastPage == "https://api.feedbin.com/v2/entries.json?page=5")
 	}
 
+	@Test func parsesWithoutSpaceAfterSemicolon() throws {
+		let value = "<https://api.feedbin.com/v2/entries.json?page=2>;rel=\"next\",<https://api.feedbin.com/v2/entries.json?page=5>;rel=\"last\""
+		let info = try makeInfo(linkHeader: value)
+		#expect(info.nextPage == "https://api.feedbin.com/v2/entries.json?page=2")
+		#expect(info.lastPage == "https://api.feedbin.com/v2/entries.json?page=5")
+	}
+
+	@Test func parsesCommaInsideURL() throws {
+		let value = "<https://api.feedbin.com/v2/entries.json?ids=1,2&page=2>; rel=\"next\", <https://api.feedbin.com/v2/entries.json?ids=1,2&page=5>; rel=\"last\""
+		let info = try makeInfo(linkHeader: value)
+		#expect(info.nextPage == "https://api.feedbin.com/v2/entries.json?ids=1,2&page=2")
+		#expect(info.lastPage == "https://api.feedbin.com/v2/entries.json?ids=1,2&page=5")
+	}
+
+	@Test func parsesUnquotedAndUppercaseRel() throws {
+		let value = "<https://api.feedbin.com/v2/entries.json?page=2>; rel=next, <https://api.feedbin.com/v2/entries.json?page=5>; REL=\"Last\""
+		let info = try makeInfo(linkHeader: value)
+		#expect(info.nextPage == "https://api.feedbin.com/v2/entries.json?page=2")
+		#expect(info.lastPage == "https://api.feedbin.com/v2/entries.json?page=5")
+	}
+
+	@Test func parsesExtraParameters() throws {
+		let value = "<https://api.feedbin.com/v2/entries.json?page=1>; rel=\"prev\", <https://api.feedbin.com/v2/entries.json?page=2>; title=\"Next, please\"; rel=\"next\"; type=\"application/json\", <https://api.feedbin.com/v2/entries.json?page=5>; type=\"application/json\"; rel=\"last\""
+		let info = try makeInfo(linkHeader: value)
+		#expect(info.nextPage == "https://api.feedbin.com/v2/entries.json?page=2")
+		#expect(info.lastPage == "https://api.feedbin.com/v2/entries.json?page=5")
+	}
+
+	@Test func parsesMultipleRelValues() throws {
+		let value = "<https://api.feedbin.com/v2/entries.json?page=2>; rel=\"next last\""
+		let info = try makeInfo(linkHeader: value)
+		#expect(info.nextPage == "https://api.feedbin.com/v2/entries.json?page=2")
+		#expect(info.lastPage == "https://api.feedbin.com/v2/entries.json?page=2")
+	}
+
 	@Test func malformedSegmentDoesNotCrash() throws {
 		// A segment with no "; " separator used to trap on components[1].
 		let info = try makeInfo(linkHeader: "<https://api.feedbin.com/v2/entries.json?page=2>")
