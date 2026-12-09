@@ -35,17 +35,36 @@ struct AddFeedView: View {
 		NavigationStack {
 			Form {
 				Section {
-					TextField(NSLocalizedString("URL", comment: "Label for a feed URL"), text: $urlString)
-						.textContentType(.URL)
-						.keyboardType(.URL)
-						.textInputAutocapitalization(.never)
-						.autocorrectionDisabled()
-						.focused($isURLFieldFocused)
-						.onSubmit {
-							isURLFieldFocused = false
+					HStack {
+						TextField(NSLocalizedString("URL", comment: "Label for a feed URL"), text: $urlString)
+							.textContentType(.URL)
+							.keyboardType(.URL)
+							.textInputAutocapitalization(.never)
+							.autocorrectionDisabled()
+							.focused($isURLFieldFocused)
+							.onSubmit {
+								isURLFieldFocused = false
+							}
+						if !urlString.isEmpty && !isAdding {
+							Button {
+								urlString = ""
+								isURLFieldFocused = true
+							} label: {
+								Image(systemName: "xmark.circle.fill")
+									.foregroundStyle(.secondary)
+							}
+							.buttonStyle(.plain)
+							.accessibilityLabel(NSLocalizedString("Clear URL", comment: "Accessibility label for the button that clears the feed URL field"))
 						}
+					}
 					TextField(NSLocalizedString("Title (Optional)", comment: "Feed title placeholder"), text: $name)
 						.textInputAutocapitalization(.words)
+						.submitLabel(.done)
+						.onSubmit {
+							if canAdd && !isAdding {
+								addFeed()
+							}
+						}
 				}
 				Section {
 					NavigationLink {
