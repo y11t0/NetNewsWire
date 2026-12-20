@@ -16,6 +16,8 @@ struct AddFeedContainerPickerView: View {
 
 	@Environment(\.dismiss) private var dismiss
 
+	@State private var searchText = ""
+
 	private let rows: [Row]
 
 	private static let folderIndent: CGFloat = 30
@@ -43,7 +45,7 @@ struct AddFeedContainerPickerView: View {
 	}
 
 	var body: some View {
-		List(rows) { row in
+		List(filteredRows) { row in
 			Button {
 				select(row.container)
 			} label: {
@@ -51,7 +53,7 @@ struct AddFeedContainerPickerView: View {
 					if let icon = (row.container as? SmallIconProvider)?.smallIcon {
 						IconImageView(icon: icon)
 					}
-					Text(verbatim: (row.container as? DisplayNameProvider)?.nameForDisplay ?? "")
+					Text(verbatim: displayName(row.container))
 					Spacer()
 					if isSelected(row.container) {
 						Image(systemName: Self.checkmarkSymbolName)
@@ -64,8 +66,48 @@ struct AddFeedContainerPickerView: View {
 			.disabled(!canSelect(row.container))
 			.accessibilityAddTraits(isSelected(row.container) ? .isSelected : [])
 		}
+		.searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic), prompt: NSLocalizedString("Search Folders", comment: "Search prompt in Choose Folder"))
+		.overlay {
+			if filteredRows.isEmpty && !trimmedSearchText.isEmpty {
+				Text(NSLocalizedString("No Results", comment: "No Results"))
+					.foregroundStyle(.secondary)
+			}
+		}
 		.navigationTitle(NSLocalizedString("Choose Folder", comment: "Choose Folder"))
 		.navigationBarTitleDisplayMode(.inline)
+	}
+
+	private var trimmedSearchText: String {
+		searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+	}
+
+	/// Rows whose names match the search text. An account stays visible when any of its folders match, so folders keep their account context.
+	private var filteredRows: [Row] {
+		let query = trimmedSearchText
+		guard !query.isEmpty else {
+			return rows
+		}
+
+		let accountsWithMatchingFolders = rows.compactMap { row -> Account? in
+			guard let folder = row.container as? Folder, displayName(folder).localizedStandardContains(query) else {
+				return nil
+			}
+			return folder.account
+		}
+
+		return rows.filter { row in
+			if displayName(row.container).localizedStandardContains(query) {
+				return true
+			}
+			guard let account = row.container as? Account else {
+				return false
+			}
+			return accountsWithMatchingFolders.contains { $0 === account }
+		}
+	}
+
+	private func displayName(_ container: Container) -> String {
+		(container as? DisplayNameProvider)?.nameForDisplay ?? ""
 	}
 
 	private func isSelected(_ container: Container) -> Bool {
