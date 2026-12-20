@@ -15,6 +15,8 @@ struct ErrorLogView: View {
 	@State private var entries = [ErrorLogEntry]()
 	@State private var plainText = ""
 	@State private var showHelp = false
+	@State private var didCopy = false
+	@State private var hideCopiedTask: Task<Void, Never>?
 
 	private static let maxEntries = 200
 	private static let helpURL = URL(string: "https://netnewswire.com/help/error-log.html")!
@@ -43,10 +45,23 @@ struct ErrorLogView: View {
 			ToolbarItem(placement: .topBarTrailing) {
 				Button("Copy Contents") {
 					UIPasteboard.general.string = plainText
+					showCopiedConfirmation()
+				}
+				.disabled(entries.isEmpty)
+			}
+			ToolbarItem(placement: .topBarTrailing) {
+				ShareLink(item: plainText) {
+					Label(NSLocalizedString("Share Error Log", comment: "Error log share button accessibility label"), systemImage: "square.and.arrow.up")
 				}
 				.disabled(entries.isEmpty)
 			}
 		}
+		.overlay(alignment: .bottom) {
+			if didCopy {
+				copiedToast
+			}
+		}
+		.animation(.easeInOut(duration: 0.2), value: didCopy)
 		.sheet(isPresented: $showHelp) {
 			SafariView(url: Self.helpURL)
 		}
@@ -72,6 +87,29 @@ struct ErrorLogView: View {
 			.font(.footnote)
 			.foregroundStyle(.secondary)
 			.padding()
+	}
+
+	private var copiedToast: some View {
+		Text(NSLocalizedString("Copied", comment: "Error log confirmation shown after copying contents"))
+			.font(.subheadline)
+			.padding(.horizontal, 16)
+			.padding(.vertical, 8)
+			.background(.regularMaterial, in: Capsule())
+			.padding(.bottom, 64)
+			.transition(.opacity)
+	}
+
+	private func showCopiedConfirmation() {
+		didCopy = true
+		AccessibilityNotification.Announcement(NSLocalizedString("Copied", comment: "Error log confirmation shown after copying contents")).post()
+		hideCopiedTask?.cancel()
+		hideCopiedTask = Task {
+			try? await Task.sleep(for: .seconds(1.5))
+			guard !Task.isCancelled else {
+				return
+			}
+			didCopy = false
+		}
 	}
 
 	private var helpLinkFooter: some View {
