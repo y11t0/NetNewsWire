@@ -115,7 +115,7 @@ struct AddAccountView: View {
 		AccountTypeRow(
 			accountType: accountType,
 			subtitle: subtitle(for: accountType),
-			badge: isDisabled(accountType) ? nil : badge(for: accountType),
+			badge: badge(for: accountType),
 			isDisabled: isDisabled(accountType)
 		) {
 			select(accountType)
@@ -168,9 +168,9 @@ struct AddAccountView: View {
 		}
 	}
 
-	/// How many active accounts of this type the user already has, or nil when there are none.
+	/// How many accounts of this type the user already has, active or not, or nil when there are none.
 	private func badge(for accountType: AccountType) -> String? {
-		let count = AccountManager.shared.activeAccounts.filter { $0.type == accountType }.count
+		let count = AccountManager.shared.accounts.filter { $0.type == accountType }.count
 		switch count {
 		case 0:
 			return nil
