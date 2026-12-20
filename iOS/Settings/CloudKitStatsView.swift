@@ -51,6 +51,14 @@ struct CloudKitStatsView: View {
 				}
 			}
 		}
+		.refreshable { @MainActor in
+			// isActive covers a clean-up that is running as well as clean-up results that are showing.
+			guard !model.fetchStatus.isFetching, !model.cleanUpStatus.isActive else {
+				return
+			}
+			model.fetch()
+			await waitForFetchToFinish()
+		}
 		.navigationTitle(NSLocalizedString("iCloud Storage Stats", comment: "iCloud Storage Stats window title"))
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
@@ -237,12 +245,14 @@ struct CloudKitStatsView: View {
 					.foregroundStyle(iconColor)
 					.imageScale(.small)
 					.baselineOffset(iconBaselineOffset)
+					.accessibilityHidden(true)
 			}
 			Spacer()
 			Text(formattedNumber(count))
 				.monospacedDigit()
 				.foregroundStyle(countColor(isWarning: isWarning, count: count))
 		}
+		.accessibilityElement(children: .combine)
 	}
 
 	private func statsRow(_ label: String, _ count: Int, isHeader: Bool = false, isWarning: Bool = false) -> some View {
@@ -254,6 +264,7 @@ struct CloudKitStatsView: View {
 				.monospacedDigit()
 				.foregroundStyle(countColor(isWarning: isWarning, count: count))
 		}
+		.accessibilityElement(children: .combine)
 	}
 
 	private func statusRow(_ text: String) -> some View {
@@ -278,6 +289,18 @@ struct CloudKitStatsView: View {
 	}
 
 	// MARK: - Private Helpers
+
+	private func waitForFetchToFinish() async {
+		// Keep the refresh spinner visible while scanning, but never for more than two minutes.
+		let deadline = ContinuousClock.now + .seconds(120)
+		while model.fetchStatus.isFetching, ContinuousClock.now < deadline {
+			do {
+				try await Task.sleep(for: .milliseconds(200))
+			} catch {
+				return
+			}
+		}
+	}
 
 	private func cleanUpConfirmationMessage() -> String {
 		if model.cleanUpPlanIsStale {
