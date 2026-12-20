@@ -14,10 +14,14 @@ struct ActivityLogView: View {
 
 	private static let helpURL = URL(string: "https://netnewswire.com/help/activity-log.html")!
 
+	/// Completed activities are appended oldest-first, so the newest entries are at the bottom.
+	private static let latestEntriesAnchorID = "activityLogBottom"
+
 	@State private var isEmpty = true
 	@State private var attributedText = AttributedString()
 	@State private var plainText = ""
 	@State private var showHelp = false
+	@State private var jumpToLatestRequestCount = 0
 
 	var body: some View {
 		VStack(spacing: 0) {
@@ -27,12 +31,24 @@ struct ActivityLogView: View {
 			} else {
 				privacyWarning
 				Divider()
-				ScrollView {
-					Text(attributedText)
-						.font(.system(.body, design: .monospaced))
-						.textSelection(.enabled)
-						.frame(maxWidth: .infinity, alignment: .leading)
-						.padding()
+				ScrollViewReader { proxy in
+					ScrollView {
+						VStack(spacing: 0) {
+							Text(attributedText)
+								.font(.system(.body, design: .monospaced))
+								.textSelection(.enabled)
+								.frame(maxWidth: .infinity, alignment: .leading)
+								.padding()
+							Color.clear
+								.frame(height: 0)
+								.id(Self.latestEntriesAnchorID)
+						}
+					}
+					.onChange(of: jumpToLatestRequestCount) {
+						withAnimation {
+							proxy.scrollTo(Self.latestEntriesAnchorID, anchor: .bottom)
+						}
+					}
 				}
 			}
 			Divider()
@@ -40,6 +56,14 @@ struct ActivityLogView: View {
 		}
 		.navigationTitle(NSLocalizedString("Activity Log", comment: "Activity Log screen title"))
 		.toolbar {
+			ToolbarItem(placement: .topBarTrailing) {
+				Button {
+					jumpToLatestRequestCount += 1
+				} label: {
+					Label(NSLocalizedString("Jump to Latest", comment: "Activity log toolbar button that scrolls to the newest entries"), systemImage: "arrow.down.to.line")
+				}
+				.disabled(isEmpty)
+			}
 			ToolbarItem(placement: .topBarTrailing) {
 				Button("Copy Contents") {
 					UIPasteboard.general.string = plainText
