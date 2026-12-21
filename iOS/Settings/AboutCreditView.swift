@@ -22,17 +22,26 @@ struct AboutCreditView: View {
 				.lineLimit(3)
 				.multilineTextAlignment(.trailing)
 				.minimumScaleFactor(0.8)
+				.accessibilityHidden(true)
 			VStack {
 				ForEach(contributors, id: \.self) { item in
-					Text(verbatim: item.contributor.name)
-						.frame(maxWidth: .infinity, alignment: .leading)
-						.lineLimit(2)
-						.multilineTextAlignment(.leading)
-						.minimumScaleFactor(0.8)
-						.foregroundStyle(.link)
-						.onTapGesture {
-							UIApplication.shared.open(item.contributor.url)
+					Link(destination: item.contributor.url) {
+						Text(verbatim: item.contributor.name)
+							.frame(maxWidth: .infinity, alignment: .leading)
+							.lineLimit(2)
+							.multilineTextAlignment(.leading)
+							.minimumScaleFactor(0.8)
+							.foregroundStyle(.link)
+					}
+					.contextMenu {
+						Button {
+							UIPasteboard.general.string = item.contributor.url.absoluteString
+						} label: {
+							Label(NSLocalizedString("Copy Link", comment: "Context menu item to copy a contributor's URL"), systemImage: "link")
 						}
+					}
+					.accessibilityLabel(String(format: NSLocalizedString("%1$@, %2$@", comment: "Contributor role, then contributor name, read by VoiceOver in About credits"), contributorType, item.contributor.name))
+					.accessibilityHint(NSLocalizedString("Opens the contributor's website", comment: "VoiceOver hint for a contributor link in About credits"))
 				}
 			}
 			Spacer()
