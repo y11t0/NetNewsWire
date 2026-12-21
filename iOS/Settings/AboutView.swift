@@ -9,6 +9,24 @@
 import SwiftUI
 
 struct AboutView: View {
+	@State private var didCopy = false
+
+	private var versionText: String? {
+		let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+		let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String
+
+		switch (version, build) {
+		case let (version?, build?):
+			return String(format: NSLocalizedString("Version %@ (%@)", comment: "App version and build number on the About screen"), version, build)
+		case let (version?, nil):
+			return String(format: NSLocalizedString("Version %@", comment: "App version number on the About screen"), version)
+		case let (nil, build?):
+			return String(format: NSLocalizedString("Build %@", comment: "App build number on the About screen"), build)
+		case (nil, nil):
+			return nil
+		}
+	}
+
     var body: some View {
 		ScrollView(.vertical) {
 			VStack(alignment: .center, spacing: 12) {
@@ -19,6 +37,22 @@ struct AboutView: View {
 
 				Text(verbatim: "NetNewsWire")
 					.font(.largeTitle)
+
+				if let versionText {
+					Button {
+						UIPasteboard.general.string = versionText
+						didCopy = true
+						Task {
+							try? await Task.sleep(for: .seconds(1.5))
+							didCopy = false
+						}
+					} label: {
+						Text(didCopy ? NSLocalizedString("Copied", comment: "Shown briefly after copying the app version on the About screen") : versionText)
+							.foregroundStyle(.secondary)
+					}
+					.buttonStyle(.plain)
+					.accessibilityHint(NSLocalizedString("Copies the version", comment: "Accessibility hint for the app version button on the About screen"))
+				}
 
 				Text(verbatim: "By Brent Simmons and the Ranchero Software team")
 					.foregroundStyle(.secondary)
